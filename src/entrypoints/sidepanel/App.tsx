@@ -454,7 +454,20 @@ export default function App() {
                 aria-label="Open in tab"
                 title="Open in tab"
                 onClick={() => {
-                  void chrome.tabs.create({ url: `${chrome.runtime.getURL("sidepanel.html")}?tab=1` });
+                  void (async () => {
+                    await chrome.tabs.create({ url: `${chrome.runtime.getURL("sidepanel.html")}?tab=1` });
+                    // Close the side panel by disabling it for the active tab,
+                    // then immediately re-enable so the toolbar icon works again.
+                    const win = await chrome.windows.getCurrent();
+                    if (win.id !== undefined) {
+                      const tabs = await chrome.tabs.query({ active: true, windowId: win.id });
+                      const tabId = tabs[0]?.id;
+                      if (tabId !== undefined) {
+                        await chrome.sidePanel.setOptions({ tabId, enabled: false });
+                        await chrome.sidePanel.setOptions({ tabId, enabled: true, path: "sidepanel.html" });
+                      }
+                    }
+                  })();
                 }}
                 className="rounded p-1 text-zinc-400 hover:bg-zinc-100 hover:text-zinc-600 dark:hover:bg-zinc-800 dark:hover:text-zinc-200"
               >
